@@ -27,6 +27,30 @@ public class PermissionHelper {
     private final static String TAG = PermissionHelper.class.getSimpleName();
     private static final int PERMISSION_REQUEST_CODE = 2323;
 
+    public static List<String> missingRuntimePermissions(Context ctx) {
+        List<String> needed = new ArrayList<>();
+        int sdk = Build.VERSION.SDK_INT;
+
+        if (sdk >= Build.VERSION_CODES.S) {                 // 31+
+            needed.add(Manifest.permission.BLUETOOTH_SCAN);
+            needed.add(Manifest.permission.BLUETOOTH_CONNECT);
+            // Only add location here if you really need it (see manifest note below).
+            // If you do, request FINE + COARSE together.
+        } else if (sdk >= Build.VERSION_CODES.Q) {          // 29–30
+            needed.add(Manifest.permission.ACCESS_FINE_LOCATION);
+        } else if (sdk >= Build.VERSION_CODES.M) {          // 23–28
+            needed.add(Manifest.permission.ACCESS_COARSE_LOCATION);
+        }
+
+        List<String> missing = new ArrayList<>();
+        for (String p : needed) {
+            if (ContextCompat.checkSelfPermission(ctx, p) != PackageManager.PERMISSION_GRANTED) {
+                missing.add(p);
+            }
+        }
+        return missing;
+    }
+
     public static void requestPermissions(ArrayList<String> permissions, Activity activity ) {
         Log.d(TAG, "Checking specific permissions");
 

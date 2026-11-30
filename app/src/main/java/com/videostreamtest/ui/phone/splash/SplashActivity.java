@@ -62,6 +62,7 @@ import com.videostreamtest.helpers.DownloadHelper;
 import com.videostreamtest.helpers.LogHelper;
 import com.videostreamtest.helpers.NavHelper;
 import com.videostreamtest.helpers.NetworkHelper;
+import com.videostreamtest.helpers.PermissionHelper;
 import com.videostreamtest.helpers.PraxCallbacks;
 import com.videostreamtest.helpers.WorkHelper;
 import com.videostreamtest.ui.phone.downloads.DownloadsActivity;
@@ -198,6 +199,11 @@ public class SplashActivity extends AppCompatActivity {
                     return;
                 }
 
+                // FIXME setup currently handles both downloads AND permissions
+                // in the same activity (DownloadsActivity.class)
+                // This means that if there is no internet, permissions are never checked because
+                // we don't go to downloads. This behavior should be separated and permissions should
+                // be checked even when offline (important for BLE)
                 runOnUiThread(() -> setup());
             }
 
@@ -537,26 +543,7 @@ public class SplashActivity extends AppCompatActivity {
      * IMPORTANT: this method currently only checks for manage overlay permission.
      */
     private boolean needPermissions() {
-        List<String> bluetoothPermissionsNeeded = new ArrayList<>();
-
-        if (ContextCompat.checkSelfPermission(this,
-                Manifest.permission.ACCESS_COARSE_LOCATION)
-                != PackageManager.PERMISSION_GRANTED
-                && (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q)
-        ) {
-            Log.d(TAG, "No ACCES_COARSE_LOCATION permission.");
-            bluetoothPermissionsNeeded.add(Manifest.permission.ACCESS_COARSE_LOCATION);
-        }
-        if (ContextCompat.checkSelfPermission(this,
-                Manifest.permission.ACCESS_FINE_LOCATION)
-                != PackageManager.PERMISSION_GRANTED
-                && (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
-        ) {
-            Log.d(TAG, "No ACCESS_FINE_LOCATION permission then ASK, otherwise no popup is shown.");
-            bluetoothPermissionsNeeded.add(Manifest.permission.ACCESS_FINE_LOCATION);
-        }
-
-        return !Settings.canDrawOverlays(this) || !bluetoothPermissionsNeeded.isEmpty();
+        return !Settings.canDrawOverlays(this) || !PermissionHelper.missingRuntimePermissions(this).isEmpty();
     }
 
     private void refreshAccountInformation() {

@@ -19,6 +19,7 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.fragment.NavHostFragment;
 
 import com.videostreamtest.R;
+import com.videostreamtest.helpers.PermissionHelper;
 import com.videostreamtest.ui.phone.downloads.DownloadsViewModel;
 
 import org.jetbrains.annotations.NotNull;
@@ -46,11 +47,15 @@ public class BluetoothPermissionFragment extends Fragment {
         bluetoothPermissionSummaryTextView = view.findViewById(R.id.bluetooth_permission_summary);
         nextButton = view.findViewById(R.id.goto_splash_button);
 
-        List<String> requestPermissions = getBluetoothPermissionsToRequest();
+        bluetoothPermissionSummaryTextView.setText(R.string.bluetooth_permission_summary);
+        return view;
+    }
 
-        if (requestPermissions.isEmpty()) {
-            goToNextFragment();
-        }
+    @Override
+    public void onViewCreated(@NonNull @NotNull View view, @Nullable @org.jetbrains.annotations.Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+
+        List<String> requestPermissions = PermissionHelper.missingRuntimePermissions(requireContext());
 
         nextButton.setOnClickListener((onClickedView) -> {
             if (!requestPermissions.isEmpty()) {
@@ -61,13 +66,11 @@ public class BluetoothPermissionFragment extends Fragment {
             }
         });
 
-        bluetoothPermissionSummaryTextView.setText(R.string.bluetooth_permission_summary);
-        return view;
-    }
+        if (requestPermissions.isEmpty()) {
+            goToNextFragment();
+            return;
+        }
 
-    @Override
-    public void onViewCreated(@NonNull @NotNull View view, @Nullable @org.jetbrains.annotations.Nullable Bundle savedInstanceState) {
-        super.onViewCreated(view, savedInstanceState);
         nextButton.requestFocus();
 
         showCurrentStepInTitleView(bluetoothPermissionTitleTextView);
@@ -76,69 +79,12 @@ public class BluetoothPermissionFragment extends Fragment {
     @Override
     public void onRequestPermissionsResult(int requestCode, @NonNull @NotNull String[] permissions, @NonNull @NotNull int[] grantResults) {
         if (requestCode == STORAGE_PERMISSION_REQUEST_CODE) {
-            int allGranted = 0;
-            for (String permission : permissions) {
-                Log.d(getClass().getSimpleName(), "Requested Permission: "+permission);
+            boolean allGranted = grantResults.length > 0;
+            for (int r : grantResults) {
+                if (r != PackageManager.PERMISSION_GRANTED) { allGranted = false; break; }
             }
-            for (int grantResult : grantResults) {
-                allGranted -= grantResult; // minues because granted = 0; denied = -1
-                Log.d(getClass().getSimpleName(), "Requested GrantResult: "+grantResult);
-            }
-            if (allGranted > 0) {
-                goToNextFragment();
-            }
+            if (allGranted) goToNextFragment();
         }
-    }
-
-    private List<String> getBluetoothPermissionsToRequest() {
-        List<String> permissionsNeeded = new ArrayList<>();
-
-        if (ContextCompat.checkSelfPermission(getActivity(),
-                Manifest.permission.ACCESS_COARSE_LOCATION)
-                != PackageManager.PERMISSION_GRANTED
-                && (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q)
-        ) {
-            Log.d(TAG, "No ACCES_COARSE_LOCATION permission.");
-            permissionsNeeded.add(Manifest.permission.ACCESS_COARSE_LOCATION);
-        }
-        if (ContextCompat.checkSelfPermission(getActivity(),
-                Manifest.permission.ACCESS_FINE_LOCATION)
-                != PackageManager.PERMISSION_GRANTED
-                && (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
-        ) {
-            Log.d(TAG, "No ACCESS_FINE_LOCATION permission then ASK, otherwise no popup is shown.");
-            permissionsNeeded.add(Manifest.permission.ACCESS_FINE_LOCATION);
-        }
-        if (ContextCompat.checkSelfPermission(getActivity(),
-                Manifest.permission.BLUETOOTH_ADMIN)
-                != PackageManager.PERMISSION_GRANTED
-                && Build.VERSION.SDK_INT <= Build.VERSION_CODES.R) {
-            Log.d(TAG, "No BLUETOOTH_ADMIN permission.");
-            permissionsNeeded.add(Manifest.permission.BLUETOOTH_ADMIN);
-        }
-        if (ContextCompat.checkSelfPermission(getActivity(),
-                Manifest.permission.BLUETOOTH)
-                != PackageManager.PERMISSION_GRANTED
-                && Build.VERSION.SDK_INT <= Build.VERSION_CODES.R) {
-            Log.d(TAG, "No BLUETOOTH permission.");
-            permissionsNeeded.add(Manifest.permission.BLUETOOTH);
-        }
-        if (ContextCompat.checkSelfPermission(getActivity(),
-                Manifest.permission.BLUETOOTH_SCAN)
-                != PackageManager.PERMISSION_GRANTED && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-        ) {
-            Log.d(TAG, "No BLUETOOTH_SCAN permission.");
-            permissionsNeeded.add(Manifest.permission.BLUETOOTH_SCAN);
-        }
-        if (ContextCompat.checkSelfPermission(getActivity(),
-                Manifest.permission.BLUETOOTH_CONNECT)
-                != PackageManager.PERMISSION_GRANTED && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-        ) {
-            Log.d(TAG, "No BLUETOOTH_CONNECT permission.");
-            permissionsNeeded.add(Manifest.permission.BLUETOOTH_CONNECT);
-        }
-
-        return permissionsNeeded;
     }
 
     private List<String> getLocationPermissionsForRequest() {
